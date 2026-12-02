@@ -4,13 +4,23 @@ A musical Christmas light show built with [Light-O-Rama](http://www1.lightorama.
 
 There is no code here. The ESP8266 firmware that starts shows by voice lives in a separate repo (see [Companion firmware](#companion-firmware)).
 
+## How the show runs
+
+The show does not need a PC while it is playing.
+
+1. Sequences are built in the LOR software on Windows and written to an SD card.
+2. A LOR Mini MP3 Director (G4) plays the shows from the SD card and drives the controllers.
+3. An ESP8266 starts a show by closing one of the Director's three trigger inputs, on a voice command from Alexa.
+
+The Mini Director has no real-time clock, so it cannot run a schedule. Show timing is handled by the ESP8266 instead.
+
 ## The display
 
 The layout is the "Entire display" preview, stored in `Light-O-Rama/CommonData/LORPreviews.xml` and embedded in each sequence.
 
 | Unit | Controller | Channels | Props |
 |---|---|---|---|
-| 01, 02 | RGB pixels | 300 each | LED Matrix |
+| 01, 02 | Pixel controller, 2 ports in use | 300 each (100 RGB pixels) | LED Matrix |
 | 03 | 16-channel AC | 1–2 | Rooms L, Rooms R |
 | | | 3–5 | Entrance L, M, R |
 | | | 6 | Garage |
@@ -38,10 +48,12 @@ Each sequence in `Light-O-Rama/Sequences/` has an editable source and compiled p
 
 `Light-O-Rama/Audio/` also holds three songs that have no sequence yet: *El Fua (La Luz)*, *Me gustan las navidades*, and *Parranda 100 Boricua*.
 
-## Show and schedule
+## Show files
 
-- `Sequences/LOR_EasyShowBuilderShow.lss` is the show. It plays New_Animation_2, the countdown, Saludos, Feliz Navidad and Rudolph, in that order.
-- `weeksched.lsc` is the weekly schedule: a show every 30 minutes from 17:00 to 22:00, every day.
+- `Sequences/LOR_EasyShowBuilderShow.lss` is a show built with LOR's Simple Show Builder. It plays New_Animation_2, the countdown, Saludos, Feliz Navidad and Rudolph, in that order.
+- `weeksched.lsc` is a weekly schedule for running shows from a PC: every 30 minutes from 17:00 to 22:00, every day. The Mini Director ignores schedules, so this file is not used by the current setup.
+
+The contents of the Director's SD card are not in this repo. The card is written from these sequences with the LOR Hub.
 
 ## Repository layout
 
@@ -55,29 +67,33 @@ Light-O-Rama/
 ├── Plugins/        Stock dimming curves
 ├── SuperStar/      Stock SuperStar clipboards, fonts and samples
 ├── LORInternal/    LOR-managed caches and downloaded prop definitions
-└── weeksched.lsc   Weekly show schedule
+└── weeksched.lsc   Weekly PC schedule (unused with the Director)
 ```
 
 `SuperStar/`, `Plugins/` and `LORInternal/` are stock or generated LOR content, kept so the folder can be dropped in whole.
 
-## Using this on a PC
+## Editing the show
 
-1. Install the Light-O-Rama software suite (Windows only).
+The LOR software is needed only to change sequences or rewrite the SD card. It runs on Windows only; a Windows virtual machine is enough.
+
+1. Install the Light-O-Rama software suite.
 2. Copy the `Light-O-Rama` folder to `Documents\Light-O-Rama`, or point LOR at it as its data folder.
 3. Open a `.loredit` file in the Sequencer to edit or preview it.
-4. Fix the absolute paths described below, then enable the schedule from the LOR Control Panel.
+4. Use the LOR Hub to build the shows and write them to the Director's SD card.
 
 ### Known issues
 
-- **Absolute paths.** The show file refers to sequences under `\\Mac\Home\Documents\Light-O-Rama\` and the schedule under `C:\Users\Nelson Rivera\Documents\Light-O-Rama\`. Neither resolves on another machine. Rebuild the show and schedule in LOR after copying the folder.
-- **Missing show file.** `weeksched.lsc` schedules `LOR_HubShow.lss`, which is no longer in the repo. Point the schedule at `LOR_EasyShowBuilderShow.lss` or recreate the Hub show.
+- **Absolute paths.** The show file refers to sequences under `\\Mac\Home\Documents\Light-O-Rama\` and the schedule under `C:\Users\Nelson Rivera\Documents\Light-O-Rama\`. Neither resolves on another machine, so rebuild the show in LOR after copying the folder.
+- **Missing Hub show.** `LOR_HubShow.lss`, the show definition used to write the SD card, is no longer in the repo. Recreate it in the LOR Hub before writing a new card.
 - **Missing preview background.** The preview uses a house photo (`IMG_2388.jpg`) that is not in the repo, so the preview opens with no background.
 
 ## Companion firmware
 
 An ESP8266 (NodeMCU) sketch, `xmass_lights.ino`, lets Alexa start the shows. It lives in the `personal_projects` repo under `Arduino/xmass_lights`.
 
-The sketch connects to sinric.com and exposes three switches, "Light Show 1–3", as digital outputs on pins D1, D2 and D3. Turning on Show 1 turns Show 2 off, and after about 22 minutes the sketch switches back to Show 2.
+The sketch connects to sinric.com and exposes three switches, "Light Show 1–3", as digital outputs on pins D1, D2 and D3. These outputs drive the Mini Director's three trigger inputs.
+
+Because the Director has no clock, the sketch does the timing: turning on Show 1 turns Show 2 off, and after about 22 minutes the sketch switches back to Show 2.
 
 ## Credits
 
